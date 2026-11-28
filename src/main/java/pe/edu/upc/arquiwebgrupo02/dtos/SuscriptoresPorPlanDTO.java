@@ -5,6 +5,8 @@ public class SuscriptoresPorPlanDTO {
     private String nombrePlan;
     private Long cantidadSuscriptores;
 
+    private boolean activo;
+
     public String getNombrePlan() {
         return nombrePlan;
     }
@@ -19,6 +21,14 @@ public class SuscriptoresPorPlanDTO {
 
     public void setCantidadSuscriptores(Long cantidadSuscriptores) {
         this.cantidadSuscriptores = cantidadSuscriptores;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
     }
 
 }
