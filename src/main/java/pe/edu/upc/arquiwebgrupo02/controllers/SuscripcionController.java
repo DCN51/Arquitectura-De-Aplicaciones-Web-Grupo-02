@@ -112,6 +112,7 @@ public class SuscripcionController {
                     SuscriptoresPorPlanDTO dto = new SuscriptoresPorPlanDTO();
                     dto.setNombrePlan((String) item[0]);
                     dto.setCantidadSuscriptores(((Number) item[1]).longValue());
+                    dto.setActivo(Boolean.TRUE.equals(item[2])); // <- nueva
                     return dto;
                 })
                 .toList();

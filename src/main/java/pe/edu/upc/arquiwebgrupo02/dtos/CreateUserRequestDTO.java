@@ -3,6 +3,7 @@ package pe.edu.upc.arquiwebgrupo02.dtos;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -17,10 +18,12 @@ public class CreateUserRequestDTO {
     @NotBlank @Size(max = 100)
     private String apellidos;
     @NotBlank @Email @Size(max = 150)
+    @Pattern(regexp = "^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$", message = "El correo debe tener un dominio válido, por ejemplo usuario@correo.com")
     private String correoElectronico;
     @NotBlank @Size(min = 8, max = 100)
     private String contrasena;
-    @NotBlank @Size(max = 20)
+    @NotBlank
+    @Pattern(regexp = "\\d{9}", message = "El teléfono debe tener 9 dígitos")
     private String telefono;
     @NotNull
     private LocalDate fechaNacimiento;

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -41,18 +42,24 @@ public class UserController {
         return users.stream().map(this::toDTO).toList();
     }
 
+    // HUF21 - el admin puede ver a cualquier usuario; el paciente y el psicólogo solo a sí mismos (Mi perfil)
     @GetMapping("/{userId}")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public UserResponseDTO get(@PathVariable Long userId) {
-        return toDTO(findUser(userId));
+    @PreAuthorize("hasAnyRole('PACIENTE','PSICOLOGO','ADMINISTRADOR')")
+    public UserResponseDTO get(@PathVariable Long userId, Authentication authentication) {
+        Users user = findUser(userId);
+        validarAcceso(authentication, user);
+        return toDTO(user);
     }
 
+    // HUF21 - el admin puede editar a cualquier usuario; el paciente y el psicólogo solo sus propios datos
     @PutMapping("/{userId}")
     @PreAuthorize("hasAnyRole('PACIENTE','PSICOLOGO','ADMINISTRADOR')")
     public UserResponseDTO update(
             @PathVariable Long userId,
-            @Valid @RequestBody UserUpdateRequestDTO request) {
+            @Valid @RequestBody UserUpdateRequestDTO request,
+            Authentication authentication) {
         Users user = findUser(userId);
+        validarAcceso(authentication, user);
         updateIfPresent(request, user);
         return toDTO(userRepository.save(user));
     }
@@ -82,6 +89,15 @@ public class UserController {
         if (hasText(request.getPhone())) user.setTelefono(request.getPhone().trim());
         if (request.getBirthDate() != null) user.setFechaNacimiento(request.getBirthDate());
         if (hasText(request.getGender())) user.setGenero(request.getGender().trim());
+    }
+
+    // Si no es administrador, solo puede ver o editar su propio usuario (el del token)
+    private void validarAcceso(Authentication authentication, Users user) {
+        boolean esAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMINISTRADOR"));
+        if (!esAdmin && !user.getUsername().equals(authentication.getName())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes ver o editar tus propios datos");
+        }
     }
 
     private boolean hasText(String value) {

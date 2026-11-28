@@ -1,6 +1,7 @@
 package pe.edu.upc.arquiwebgrupo02.dtos;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
@@ -11,10 +12,12 @@ public class UserUpdateRequestDTO {
     private String lastName;
     @Email
     @Size(max = 150)
+    @Pattern(regexp = "^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$", message = "El correo debe tener un dominio válido, por ejemplo usuario@correo.com")
     private String email;
     @Size(min = 8, max = 100)
     private String password;
-    @Size(max = 20)
+    // Opcional al editar; si se envía, deben ser 9 dígitos
+    @Pattern(regexp = "(\\d{9})?", message = "El teléfono debe tener 9 dígitos")
     private String phone;
     private LocalDate birthDate;
     @Size(max = 20)

@@ -30,11 +30,13 @@ public interface ISuscripcionRepository extends JpaRepository<Suscripcion, Long>
     public List<Suscripcion> buscarPorVencer(@Param("desde") LocalDate desde,
                                              @Param("hasta") LocalDate hasta);
 
-    // US10: cantidad de suscriptores activos por plan
-    @Query(value = "select c.nombre_catalogo_plan, count(s.suscripcion_id)\n" +
+    // US10: suscriptores activos por plan. Los planes desactivados solo salen
+    // si todavía tienen suscriptores activos (3ra columna: si el plan está activo)
+    @Query(value = "select c.nombre_catalogo_plan, count(s.suscripcion_id), c.activo_catalogo_plan\n" +
             " from catalogoplanes c left join suscripciones s\n" +
             " on c.catalogo_plan_id = s.catalogo_plan_id and s.estado_suscripcion = 'activa'\n" +
-            " group by c.catalogo_plan_id, c.nombre_catalogo_plan\n" +
+            " group by c.catalogo_plan_id, c.nombre_catalogo_plan, c.activo_catalogo_plan\n" +
+            " having c.activo_catalogo_plan = true or count(s.suscripcion_id) > 0\n" +
             " order by count(s.suscripcion_id) desc", nativeQuery = true)
     public List<Object[]> contarSuscriptoresActivosPorPlan();
 }

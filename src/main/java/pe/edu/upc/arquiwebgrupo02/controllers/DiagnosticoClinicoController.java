@@ -126,6 +126,7 @@ public class DiagnosticoClinicoController {
         DiagnosticoClinicoDTO dto = new DiagnosticoClinicoDTO();
         dto.setDiagnosticoClinicoId(d.getDiagnosticoClinicoId());
         dto.setUsuarioId(d.getUsuario().getId());
+        dto.setNombrePaciente(d.getUsuario().getNombres() + " " + d.getUsuario().getApellidos());
         dto.setSesionClinicaId(d.getSesionClinica().getSesionClinicaId());
         dto.setFechaDiagnostico(d.getFechaDiagnostico());
         dto.setResultadoPrincipal(d.getResultadoPrincipal());

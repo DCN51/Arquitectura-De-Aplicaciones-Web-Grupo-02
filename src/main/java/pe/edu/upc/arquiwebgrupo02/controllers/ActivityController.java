@@ -49,9 +49,11 @@ public class ActivityController {
 
     @PostMapping
     @PreAuthorize("hasRole('PSICOLOGO')")
-    public ResponseEntity<RecommendedActivityDTO> create(@Valid @RequestBody RecommendedActivityDTO request) {
+    public ResponseEntity<RecommendedActivityDTO> create(@Valid @RequestBody RecommendedActivityDTO request,
+                                                         Authentication authentication) {
         RecommendedActivity recommendedActivity = new RecommendedActivity();
         apply(request, recommendedActivity);
+        validarDiagnosticoDelPsicologo(recommendedActivity.getDiagnosticoClinico(), authentication);
         recommendedActivity.setStatus(PENDIENTE);
         recommendedActivity.setAssignedDate(request.getAssignedDate() == null ? LocalDate.now() : request.getAssignedDate());
         recommendedActivity.setCompletedDate(null);
@@ -102,8 +104,13 @@ public class ActivityController {
 
     @PutMapping("/{activityId}")
     @PreAuthorize("hasRole('PSICOLOGO')")
-    public RecommendedActivityDTO update(@PathVariable Integer activityId, @Valid @RequestBody RecommendedActivityDTO request) {
+    public RecommendedActivityDTO update(@PathVariable Integer activityId, @Valid @RequestBody RecommendedActivityDTO request,
+                                         Authentication authentication) {
         RecommendedActivity recommendedActivity = findActivity(activityId);
+        // HUF23 CA2 - solo el psicólogo que validó el diagnóstico puede editar la actividad
+        if (!esDelPsicologo(recommendedActivity.getDiagnosticoClinico(), authentication)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes autorización sobre esta actividad");
+        }
         String estado = recommendedActivity.getStatus();
         LocalDate fechaCompletado = recommendedActivity.getCompletedDate();
         String feedback = recommendedActivity.getFeedback();
@@ -116,13 +123,31 @@ public class ActivityController {
 
     @DeleteMapping("/{activityId}")
     @PreAuthorize("hasRole('PSICOLOGO')")
-    public ResponseEntity<Void> delete(@PathVariable Integer activityId) {
+    public ResponseEntity<Void> delete(@PathVariable Integer activityId, Authentication authentication) {
         RecommendedActivity recommendedActivity = findActivity(activityId);
+        // HUF25 CA4 - solo el psicólogo que validó el diagnóstico puede eliminar la actividad
+        if (!esDelPsicologo(recommendedActivity.getDiagnosticoClinico(), authentication)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes autorización sobre esta actividad");
+        }
         if (!isPendiente(recommendedActivity.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending activities can be deleted");
         }
         recommendedActivityService.deleteById(activityId);
         return ResponseEntity.noContent().build();
+    }
+
+    // HUF22 - el psicólogo solo asigna actividades sobre diagnósticos que él validó
+    private void validarDiagnosticoDelPsicologo(DiagnosticoClinico diagnostico, Authentication authentication) {
+        Users validador = diagnostico.getValidacionPsicologo();
+        if (validador == null || !validador.getUsername().equals(authentication.getName())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo puedes asignar actividades sobre diagnósticos que tú validaste");
+        }
+    }
+
+    private boolean esDelPsicologo(DiagnosticoClinico diagnostico, Authentication authentication) {
+        Users validador = diagnostico.getValidacionPsicologo();
+        return validador != null && validador.getUsername().equals(authentication.getName());
     }
 
     private void apply(RecommendedActivityDTO request, RecommendedActivity recommendedActivity) {
