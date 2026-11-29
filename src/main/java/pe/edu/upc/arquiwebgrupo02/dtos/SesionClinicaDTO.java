@@ -27,6 +27,8 @@ public class SesionClinicaDTO {
 
     private String estado;
 
+    private String nombrePaciente;
+
     public Long getSesionClinicaId() {
         return sesionClinicaId;
     }
@@ -97,5 +99,13 @@ public class SesionClinicaDTO {
 
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    public String getNombrePaciente() {
+        return nombrePaciente;
+    }
+
+    public void setNombrePaciente(String nombrePaciente) {
+        this.nombrePaciente = nombrePaciente;
     }
 }
