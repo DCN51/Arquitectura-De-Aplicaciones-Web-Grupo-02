@@ -24,50 +24,41 @@ public class SuscripcionServiceImplement implements ISuscripcionService {
         this.cpR = cpR;
     }
 
-    // HU015 - Contratar plan
     @Override
     @Transactional
     public void insert(Suscripcion s) {
         Suscripcion actual = sR.buscarActivaPorUsuario(s.getUsuario().getId());
 
         if (actual != null) {
-            // Si ya paga un plan, no puede contratar otro (para eso es cambiar plan)
             if (actual.getCatalogoPlan().getPrecioMensualCatalogoPlan() > 0) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya tienes una suscripción activa");
             }
-            // Si tiene el free y elige el free otra vez, no tiene sentido
             if (actual.getCatalogoPlan().getCatalogoPlanId().equals(s.getCatalogoPlan().getCatalogoPlanId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ya estás suscrito a este plan");
             }
-            // Si tiene el free, se cancela y se contrata el nuevo
             actual.setEstadoSuscripcion("cancelada");
             sR.save(actual);
         }
         guardarNueva(s);
     }
 
-    // US06 - Cambiar plan
     @Override
     @Transactional
     public void cambiarPlan(Suscripcion s) {
         Suscripcion actual = sR.buscarActivaPorUsuario(s.getUsuario().getId());
 
-        // Para cambiar, primero debe tener una activa
         if (actual == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No tienes una suscripción activa");
         }
-        // No tiene sentido cambiar al mismo plan
         if (actual.getCatalogoPlan().getCatalogoPlanId().equals(s.getCatalogoPlan().getCatalogoPlanId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ya estás suscrito a este plan");
         }
 
-        // Se cancela la anterior y se guarda la nueva
         actual.setEstadoSuscripcion("cancelada");
         sR.save(actual);
         guardarNueva(s);
     }
 
-    // US07 - Cancelar suscripcion
     @Override
     @Transactional
     public void cancelar(Long usuarioId) {
@@ -75,24 +66,20 @@ public class SuscripcionServiceImplement implements ISuscripcionService {
         if (s == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No tienes una suscripción activa");
         }
-        // El plan free es el plan base del paciente: no se cancela
         if (s.getCatalogoPlan().getPrecioMensualCatalogoPlan() == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El plan free no se puede cancelar");
         }
         s.setEstadoSuscripcion("cancelada");
         sR.save(s);
 
-        // Al cancelar un plan pagado, el paciente vuelve al plan free
         asignarPlanFree(s.getUsuario());
     }
 
-    // US08 - Consultar historial
     @Override
     public List<Suscripcion> historialPorUsuario(Long usuarioId) {
         return sR.buscarHistorialPorUsuario(usuarioId);
     }
 
-    // US09 - Consultar suscripciones por vencer
     @Override
     public List<Suscripcion> porVencer(int dias) {
         if (dias < 0) {
@@ -102,19 +89,17 @@ public class SuscripcionServiceImplement implements ISuscripcionService {
         return sR.buscarPorVencer(hoy, hoy.plusDays(dias));
     }
 
-    // US10 - Contar suscriptores activos por plan
     @Override
     public List<Object[]> contarSuscriptoresActivosPorPlan() {
         return sR.contarSuscriptoresActivosPorPlan();
     }
 
-    // NUEVO - Asigna el plan free a un paciente recien registrado
     @Override
     public void asignarPlanFree(Users usuario) {
         CatalogoPlan free = cpR.buscarPlanFree();
         if (free == null) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "No existe un plan 'free' activo en el catálogo");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede registrar al paciente: no existe un plan 'free' activo en el catálogo");
         }
         Suscripcion s = new Suscripcion();
         s.setUsuario(usuario);
@@ -122,8 +107,6 @@ public class SuscripcionServiceImplement implements ISuscripcionService {
         guardarNueva(s);
     }
 
-    // NUEVO - Plan vigente del usuario. Lo usan sesiones, diagnosticos y actividades
-    // para revisar los beneficios. Si no tiene suscripcion activa, se aplica el plan free.
     @Override
     public CatalogoPlan planActivoDe(Long usuarioId) {
         Suscripcion s = sR.buscarActivaPorUsuario(usuarioId);
@@ -132,33 +115,35 @@ public class SuscripcionServiceImplement implements ISuscripcionService {
         }
         CatalogoPlan free = cpR.buscarPlanFree();
         if (free == null) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "No existe un plan 'free' activo en el catálogo");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No tienes una suscripción activa y no hay un plan 'free' disponible. Contrata un plan para continuar");
         }
         return free;
     }
 
-    // Completa los datos de una suscripcion nueva y la guarda (lo usan US05, US06 y el plan free)
     private void guardarNueva(Suscripcion s) {
-        // 1. Buscar el plan elegido y verificar que se pueda contratar
         CatalogoPlan plan = cpR.findById(s.getCatalogoPlan().getCatalogoPlanId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan no encontrado"));
         if (!plan.isActivoCatalogoPlan()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El plan no está disponible");
         }
 
-        // 2. Llenar lo que decide el sistema, no el cliente
         s.setCatalogoPlan(plan);
         s.setFechaInicio(LocalDate.now());
         s.setEstadoSuscripcion("activa");
 
         if (plan.getPrecioMensualCatalogoPlan() == 0) {
-            // 3a. Plan gratis: no vence y no guarda datos de pago
             s.setFechaFin(null);
             s.setMetodoPagoSuscripcion(null);
             s.setReferenciaPagoSuscripcion(null);
         } else {
-            // 3b. Plan pagado: vence en un mes
+            if (s.getMetodoPagoSuscripcion() == null || s.getMetodoPagoSuscripcion().isBlank()
+                    || s.getReferenciaPagoSuscripcion() == null || s.getReferenciaPagoSuscripcion().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El método y la referencia de pago son obligatorios para planes de pago");
+            }
+            s.setMetodoPagoSuscripcion(s.getMetodoPagoSuscripcion().trim());
+            s.setReferenciaPagoSuscripcion(s.getReferenciaPagoSuscripcion().trim());
             s.setFechaFin(LocalDate.now().plusMonths(1));
         }
 

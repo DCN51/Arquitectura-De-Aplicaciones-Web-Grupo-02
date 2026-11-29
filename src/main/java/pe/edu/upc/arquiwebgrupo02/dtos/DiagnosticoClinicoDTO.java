@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 public class DiagnosticoClinicoDTO {
-
     private Long diagnosticoClinicoId;
 
     private Long usuarioId;
@@ -31,6 +30,26 @@ public class DiagnosticoClinicoDTO {
     private Long validacionPsicologoId;
 
     private LocalDateTime fechaValidacion;
+
+    private String nombrePaciente;
+
+    private String nombrePsicologo;
+
+    public String getNombrePaciente() {
+        return nombrePaciente;
+    }
+
+    public void setNombrePaciente(String nombrePaciente) {
+        this.nombrePaciente = nombrePaciente;
+    }
+
+    public String getNombrePsicologo() {
+        return nombrePsicologo;
+    }
+
+    public void setNombrePsicologo(String nombrePsicologo) {
+        this.nombrePsicologo = nombrePsicologo;
+    }
 
     public Long getDiagnosticoClinicoId() {
         return diagnosticoClinicoId;
@@ -110,16 +129,5 @@ public class DiagnosticoClinicoDTO {
 
     public void setFechaValidacion(LocalDateTime fechaValidacion) {
         this.fechaValidacion = fechaValidacion;
-    }
-
-    // Nombre del paciente, para mostrarlo en listas (no se guarda: sale del usuario del diagnóstico)
-    private String nombrePaciente;
-
-    public String getNombrePaciente() {
-        return nombrePaciente;
-    }
-
-    public void setNombrePaciente(String nombrePaciente) {
-        this.nombrePaciente = nombrePaciente;
     }
 }

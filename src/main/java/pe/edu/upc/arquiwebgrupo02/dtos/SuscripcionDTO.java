@@ -5,26 +5,42 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 public class SuscripcionDTO {
-
     private Long suscripcionId;
 
-    // Fechas y estado NO se validan: los pone el servicio, el cliente no los envia
     private LocalDate fechaInicio;
 
     private LocalDate fechaFin;
 
     private String estadoSuscripcion;
 
-    // Pueden ir vacios si el plan es gratis
     private String metodoPagoSuscripcion;
 
     private String referenciaPagoSuscripcion;
 
-    @NotNull(message = "El id del usuario es obligatorio")
     private Long usuarioId;
 
     @NotNull(message = "El id del plan es obligatorio")
     private Long catalogoPlanId;
+
+    private String nombrePaciente;
+
+    private String nombrePlan;
+
+    public String getNombrePaciente() {
+        return nombrePaciente;
+    }
+
+    public void setNombrePaciente(String nombrePaciente) {
+        this.nombrePaciente = nombrePaciente;
+    }
+
+    public String getNombrePlan() {
+        return nombrePlan;
+    }
+
+    public void setNombrePlan(String nombrePlan) {
+        this.nombrePlan = nombrePlan;
+    }
 
     public Long getSuscripcionId() {
         return suscripcionId;
@@ -89,6 +105,5 @@ public class SuscripcionDTO {
     public void setCatalogoPlanId(Long catalogoPlanId) {
         this.catalogoPlanId = catalogoPlanId;
     }
-
 
 }

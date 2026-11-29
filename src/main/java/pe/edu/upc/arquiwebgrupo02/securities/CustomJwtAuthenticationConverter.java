@@ -11,23 +11,21 @@ import java.util.Collections;
 import java.util.List;
 
 public class CustomJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
-
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-
         String roles = jwt.getClaimAsString("roles");
 
         List<SimpleGrantedAuthority> authorities;
 
         if (roles == null || roles.isBlank()) {
-
             authorities = Collections.emptyList();
 
         } else {
-
             authorities = Arrays.stream(roles.split(","))
                     .map(String::trim)
                     .filter(role -> !role.isBlank())
+                    .map(RolAuthority::normalizar)
+                    .distinct()
                     .map(SimpleGrantedAuthority::new)
                     .toList();
         }

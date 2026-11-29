@@ -1,6 +1,7 @@
 package pe.edu.upc.arquiwebgrupo02.servicesimplements;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,7 +14,7 @@ import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.IRoleService;
 
 @Service
 public class RoleServiceImplement implements IRoleService {
-    // Roles que usa la aplicación: no se pueden renombrar ni eliminar
+    private static final List<String> ROLES_REGISTRO = List.of("PACIENTE", "PSICOLOGO");
     private static final List<String> ROLES_DEL_SISTEMA =
             List.of("ROLE_ADMINISTRADOR", "ROLE_PSICOLOGO", "ROLE_PACIENTE");
 
@@ -28,6 +29,15 @@ public class RoleServiceImplement implements IRoleService {
     @Override
     public List<Role> list() {
         return roleRepository.findAll();
+    }
+
+    @Override
+    public List<Role> listarParaRegistro() {
+        return roleRepository.findAll()
+                .stream()
+                .filter(role -> role.getRol() != null
+                        && ROLES_REGISTRO.contains(role.getRol().toUpperCase(Locale.ROOT).replace("ROLE_", "")))
+                .toList();
     }
 
     @Override
@@ -77,7 +87,6 @@ public class RoleServiceImplement implements IRoleService {
         roleRepository.deleteById(id);
     }
 
-    // "supervisor" -> "ROLE_SUPERVISOR" (Spring Security necesita el prefijo ROLE_)
     private String normalizar(String nombre) {
         String limpio = nombre.trim().toUpperCase().replace(' ', '_');
         return limpio.startsWith("ROLE_") ? limpio : "ROLE_" + limpio;

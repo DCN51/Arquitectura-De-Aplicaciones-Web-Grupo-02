@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "users")
 public class Users implements Serializable {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "IdUser")
@@ -60,7 +59,18 @@ public class Users implements Serializable {
     @Column(name = "verificationStatus", nullable = false, length = 20)
     private String estadoVerificacion = "PENDIENTE";
 
+    @Column(name = "maxPacientes")
+    private Integer maxPacientes;
+
     public Users() {
+    }
+
+    public Integer getMaxPacientes() {
+        return maxPacientes;
+    }
+
+    public void setMaxPacientes(Integer maxPacientes) {
+        this.maxPacientes = maxPacientes;
     }
 
     @PrePersist

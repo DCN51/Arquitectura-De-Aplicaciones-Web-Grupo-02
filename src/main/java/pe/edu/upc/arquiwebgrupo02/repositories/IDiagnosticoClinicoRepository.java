@@ -8,7 +8,6 @@ import pe.edu.upc.arquiwebgrupo02.entities.DiagnosticoClinico;
 import java.util.List;
 
 public interface IDiagnosticoClinicoRepository extends JpaRepository<DiagnosticoClinico, Long> {
-
     @Query(value = "select * from diagnosticos_clinicos " +
             " where usuario_id = :usuarioId" +
             " order by fecha_diagnostico desc", nativeQuery = true)
@@ -18,6 +17,13 @@ public interface IDiagnosticoClinicoRepository extends JpaRepository<Diagnostico
             " where validacion_psicologo_id is null" +
             " order by fecha_diagnostico asc", nativeQuery = true)
     public List<DiagnosticoClinico> buscarPendientesDeValidar();
+
+    @Query(value = "select * from diagnosticos_clinicos " +
+            " where validacion_psicologo_id is null" +
+            " and usuario_id in (select paciente_id from asignaciones_pacientes" +
+            " where psicologo_id = :psicologoId and activa = true)" +
+            " order by fecha_diagnostico asc", nativeQuery = true)
+    public List<DiagnosticoClinico> buscarPendientesDePsicologo(@Param("psicologoId") Long psicologoId);
 
     @Query(value = "select * from diagnosticos_clinicos " +
             " where sesion_clinica_id = :sesionClinicaId" +

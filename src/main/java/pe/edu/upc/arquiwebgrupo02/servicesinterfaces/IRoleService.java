@@ -7,6 +7,8 @@ import pe.edu.upc.arquiwebgrupo02.entities.Role;
 public interface IRoleService {
     List<Role> list();
 
+    List<Role> listarParaRegistro();
+
     Optional<Role> listId(Long id);
 
     Role insert(Role role);

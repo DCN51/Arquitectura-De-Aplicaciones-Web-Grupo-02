@@ -1,5 +1,6 @@
 package pe.edu.upc.arquiwebgrupo02.controllers;
 
+import jakarta.validation.Valid;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -12,8 +13,10 @@ import org.springframework.web.bind.annotation.RestController;
 import pe.edu.upc.arquiwebgrupo02.dtos.LoginRequestDTO;
 import pe.edu.upc.arquiwebgrupo02.dtos.LoginResponseDTO;
 import pe.edu.upc.arquiwebgrupo02.entities.Users;
-import pe.edu.upc.arquiwebgrupo02.repositories.IUsuarioRepository;
 import pe.edu.upc.arquiwebgrupo02.securities.JwtTokenService;
+import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.IUserService;
+
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/login")
@@ -22,22 +25,20 @@ public class LoginController {
 
     private final JwtTokenService jwtTokenService;
 
-    private final IUsuarioRepository usuarioRepository;
+    private final IUserService uS;
 
     public LoginController(
             AuthenticationManager authenticationManager,
             JwtTokenService jwtTokenService,
-            IUsuarioRepository usuarioRepository) {
-
+            IUserService uS) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenService = jwtTokenService;
-        this.usuarioRepository = usuarioRepository;
+        this.uS = uS;
     }
 
     @PostMapping
     public ResponseEntity<LoginResponseDTO> login(
-            @RequestBody LoginRequestDTO request) {
-
+            @Valid @RequestBody LoginRequestDTO request) {
         Authentication authentication =
                 authenticationManager.authenticate(
                         new UsernamePasswordAuthenticationToken(
@@ -52,20 +53,16 @@ public class LoginController {
         String token =
                 jwtTokenService.generateToken(userDetails);
 
-        // Id del usuario que inicia sesión, para que el front no lo pida
-        Long userId = usuarioRepository.findByUsername(userDetails.getUsername())
-                .map(Users::getId)
-                .orElse(null);
+        Users usuario = uS.usuarioActual(authentication);
 
         return ResponseEntity.ok(
                 new LoginResponseDTO(
                         token,
+                        usuario.getId(),
                         userDetails.getUsername(),
-                        userDetails.getAuthorities().stream()
-                                .map(authority -> authority.getAuthority())
-                                .findFirst()
-                                .orElseThrow(),
-                        userId
+                        usuario.getRole().getRol().toUpperCase(Locale.ROOT),
+                        usuario.getNombres(),
+                        usuario.getApellidos()
                 )
         );
     }

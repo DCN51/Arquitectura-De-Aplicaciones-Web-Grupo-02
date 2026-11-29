@@ -1,6 +1,5 @@
 package pe.edu.upc.arquiwebgrupo02.securities;
 
-
 import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,13 +29,11 @@ public class SecurityConfig {
         this.userDetailsService = userDetailsService;
     }
 
-    // 1. Codificación de contraseñas
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // 2. Proveedor de autenticación
     @Bean
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider =
@@ -47,14 +44,12 @@ public class SecurityConfig {
         return provider;
     }
 
-    // 3. Un solo AuthenticationManager
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
     }
 
-    // 4. Configuración global de CORS
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -82,7 +77,6 @@ public class SecurityConfig {
                 List.of("Authorization")
         );
 
-        // Para JWT enviado en la cabecera Authorization
         configuration.setAllowCredentials(false);
 
         configuration.setMaxAge(3600L);
@@ -95,11 +89,9 @@ public class SecurityConfig {
         return source;
     }
 
-    // 5. Configuración principal de Spring Security
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
-
         http
                 .cors(cors ->
                         cors.configurationSource(corsConfigurationSource())
@@ -117,51 +109,18 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // Permite las solicitudes previas de CORS
                         .requestMatchers(
                                 HttpMethod.OPTIONS, "/**"
                         ).permitAll()
 
-                        // Inicio de sesión público
                         .requestMatchers(
                                 HttpMethod.POST, "/login" ).permitAll()
 
-
-                        // Registro público (aún no tiene token)
                         .requestMatchers(
                                 HttpMethod.POST, "/api/usuarios" ).permitAll()
                         .requestMatchers(
-                                HttpMethod.GET, "/api/roles" ).permitAll()
-                        
-                        // Catálogo de planes
-                        //.requestMatchers( HttpMethod.GET, "/api/CatalogoPlan" ).permitAll()
-                        //.requestMatchers( HttpMethod.POST, "/api/CatalogoPlan" ).permitAll()
-                        //.requestMatchers( HttpMethod.PUT, "/api/CatalogoPlan" ).permitAll()
-                        //.requestMatchers( HttpMethod.PATCH, "/api/CatalogoPlan/**" ).permitAll()
-                        //.requestMatchers( HttpMethod.GET, "/api/CatalogoPlan/**" ).permitAll()
+                                HttpMethod.GET, "/api/roles", "/api/roles/registro" ).permitAll()
 
-                        // Suscripciones
-                        //.requestMatchers( HttpMethod.POST, "/api/suscripciones" ).permitAll()
-                        //.requestMatchers( HttpMethod.PUT, "/api/suscripciones/**" ).permitAll()
-                        //.requestMatchers( HttpMethod.GET, "/api/suscripciones/**" ).permitAll()
-
-                        // Roles
-                        //.requestMatchers( HttpMethod.GET, "/api/roles" ).permitAll()
-
-                        // Usuarios
-                        //.requestMatchers( HttpMethod.GET, "/api/users/**" ).permitAll()
-                        //.requestMatchers( HttpMethod.PUT, "/api/users/**" ).permitAll()
-                        //.requestMatchers( HttpMethod.PATCH, "/api/users/**" ).permitAll()
-
-                        // Actividades recomendadas
-                        //.requestMatchers( HttpMethod.GET, "/api/activities/**" ).permitAll()
-                        //.requestMatchers( HttpMethod.POST, "/api/activities" ).permitAll()
-                        //.requestMatchers( HttpMethod.PUT, "/api/activities/**" ).permitAll()
-                        //.requestMatchers( HttpMethod.DELETE, "/api/activities/**" ).permitAll()
-                        //.requestMatchers( "/api/sesiones/**" ).permitAll()
-                        //.requestMatchers( "/api/diagnosticos/**" ).permitAll()
-
-                        // Swagger / OpenAPI
                         .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
@@ -170,14 +129,11 @@ public class SecurityConfig {
                                 "/v3/api-docs.yaml"
                         ).permitAll()
 
-                        // Respuesta de errores de Spring Boot (si no, todo error sale como 401)
                         .requestMatchers("/error").permitAll()
 
-                        // Los demás endpoints requieren autenticación
                         .anyRequest().authenticated()
                 )
 
-                // Validación de JWT
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt ->
                                 jwt.jwtAuthenticationConverter(

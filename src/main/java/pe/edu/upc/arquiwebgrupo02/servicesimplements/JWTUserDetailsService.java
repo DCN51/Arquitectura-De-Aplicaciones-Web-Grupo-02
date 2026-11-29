@@ -9,12 +9,10 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.arquiwebgrupo02.entities.Users;
 import pe.edu.upc.arquiwebgrupo02.repositories.IUsuarioRepository;
-
-import java.util.Locale;
+import pe.edu.upc.arquiwebgrupo02.securities.RolAuthority;
 
 @Service
 public class JWTUserDetailsService implements UserDetailsService {
-
     private final IUsuarioRepository usersRepository;
 
     public JWTUserDetailsService(IUsuarioRepository usersRepository) {
@@ -24,7 +22,6 @@ public class JWTUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
-
         Users user = usersRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
@@ -33,7 +30,7 @@ public class JWTUserDetailsService implements UserDetailsService {
                 );
 
         GrantedAuthority authority = new SimpleGrantedAuthority(
-                user.getRole().getRol().toUpperCase(Locale.ROOT)
+                RolAuthority.normalizar(user.getRole().getRol())
         );
 
         return User.builder()

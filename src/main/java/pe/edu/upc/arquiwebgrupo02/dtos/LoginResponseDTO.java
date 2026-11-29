@@ -3,21 +3,31 @@ package pe.edu.upc.arquiwebgrupo02.dtos;
 public class LoginResponseDTO {
     private String token;
 
+    private Long userId;
+
     private String username;
 
     private String rol;
 
-    private Long userId;
+    private String nombres;
 
-    public LoginResponseDTO(String token, String username, String rol, Long userId) {
+    private String apellidos;
+
+    public LoginResponseDTO(String token, Long userId, String username, String rol, String nombres, String apellidos) {
         this.token = token;
+        this.userId = userId;
         this.username = username;
         this.rol = rol;
-        this.userId = userId;
+        this.nombres = nombres;
+        this.apellidos = apellidos;
     }
 
     public String getToken() {
         return token;
+    }
+
+    public Long getUserId() {
+        return userId;
     }
 
     public String getUsername() {
@@ -28,7 +38,11 @@ public class LoginResponseDTO {
         return rol;
     }
 
-    public Long getUserId() {
-        return userId;
+    public String getNombres() {
+        return nombres;
+    }
+
+    public String getApellidos() {
+        return apellidos;
     }
 }

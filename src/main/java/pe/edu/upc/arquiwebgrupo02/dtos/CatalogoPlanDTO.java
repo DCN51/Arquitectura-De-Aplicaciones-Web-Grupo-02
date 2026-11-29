@@ -1,21 +1,19 @@
 package pe.edu.upc.arquiwebgrupo02.dtos;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public class CatalogoPlanDTO {
-
-
     private Long catalogoPlanId;
 
     @NotBlank(message = "El nombre del plan es obligatorio")
     private String nombreCatalogoPlan;
 
-    // PositiveOrZero porque el plan free cuesta 0
     @PositiveOrZero(message = "El precio no puede ser negativo")
     private double precioMensualCatalogoPlan;
 
-    // -1 = sesiones ilimitadas
+    @Min(value = -1, message = "El límite de sesiones debe ser -1 (ilimitadas) o un número mayor que 0")
     private int limiteSesionesMes;
 
     private boolean incluyeDiagnostico;
@@ -100,6 +98,5 @@ public class CatalogoPlanDTO {
     public void setActivoCatalogoPlan(boolean activoCatalogoPlan) {
         this.activoCatalogoPlan = activoCatalogoPlan;
     }
-
 
 }

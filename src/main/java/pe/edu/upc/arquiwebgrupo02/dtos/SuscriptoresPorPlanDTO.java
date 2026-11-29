@@ -1,7 +1,6 @@
 package pe.edu.upc.arquiwebgrupo02.dtos;
 
 public class SuscriptoresPorPlanDTO {
-
     private String nombrePlan;
     private Long cantidadSuscriptores;
 
