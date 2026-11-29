@@ -34,7 +34,7 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PreAuthorize("hasAnyRole('PSICOLOGO','ADMINISTRADOR')")
     public List<UserResponseDTO> list(
             @RequestParam(required = false) Long roleId,
             @RequestParam(required = false) String estadoCuenta) {
