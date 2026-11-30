@@ -32,8 +32,8 @@ public class ClaudeServiceImplement implements IClaudeService {
     private final String apiKey;
     private final String modelo;
 
-    public ClaudeServiceImplement(@Value("${anthropic.api-key:}") String apiKey,
-                                  @Value("${anthropic.model:claude-haiku-5-5}") String modelo) {
+    public ClaudeServiceImplement(@Value("${anthropic.api-key:${MINDHEALTH_CLAUDE_KEY:}}") String apiKey,
+                                  @Value("${anthropic.model:${MINDHEALTH_CLAUDE_MODEL:claude-haiku-5-5}}") String modelo) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(10));
         factory.setReadTimeout(Duration.ofSeconds(30));
