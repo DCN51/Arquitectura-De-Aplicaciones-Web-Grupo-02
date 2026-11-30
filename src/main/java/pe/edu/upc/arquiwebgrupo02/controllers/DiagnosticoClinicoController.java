@@ -32,7 +32,7 @@ public class DiagnosticoClinicoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('PACIENTE')")
+    @PreAuthorize("hasAnyRole('PSICOLOGO','ADMINISTRADOR')")
     public ResponseEntity<DiagnosticoClinicoDTO> registrar(@Valid @RequestBody DiagnosticoClinicoDTO dto) {
         SesionClinica sesion = new SesionClinica();
         sesion.setSesionClinicaId(dto.getSesionClinicaId());
