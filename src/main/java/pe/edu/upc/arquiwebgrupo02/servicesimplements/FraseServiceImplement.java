@@ -3,6 +3,8 @@ package pe.edu.upc.arquiwebgrupo02.servicesimplements;
 import tools.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -14,6 +16,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class FraseServiceImplement implements IFraseService {
@@ -22,6 +26,7 @@ public class FraseServiceImplement implements IFraseService {
     private static final String MYMEMORY_URL = "https://api.mymemory.translated.net/get";
     private static final int CANTIDAD = 20;
     private static final Duration DURACION_CACHE = Duration.ofHours(12);
+    private static final Duration ESPERA_REINTENTO = Duration.ofMinutes(5);
 
     private static final List<FraseDTO> POR_DEFECTO = List.of(
             new FraseDTO("Cada día es una nueva oportunidad para empezar de nuevo.", "Anónimo"),
@@ -37,26 +42,49 @@ public class FraseServiceImplement implements IFraseService {
     );
 
     private final RestClient restClient;
-    private List<FraseDTO> cache;
-    private Instant expiraEn = Instant.EPOCH;
+    private final AtomicBoolean cargando = new AtomicBoolean(false);
+    private volatile List<FraseDTO> cache;
+    private volatile Instant expiraEn = Instant.EPOCH;
+    private volatile Instant proximoIntento = Instant.EPOCH;
 
     public FraseServiceImplement() {
         this.restClient = RestClient.create();
     }
 
+    @EventListener(ApplicationReadyEvent.class)
+    public void precargar() {
+        cargarEnSegundoPlano();
+    }
+
     @Override
-    public synchronized List<FraseDTO> listar() {
-        if (cache != null && Instant.now().isBefore(expiraEn)) {
-            return cache;
+    public List<FraseDTO> listar() {
+        List<FraseDTO> actual = cache;
+        if (actual != null && Instant.now().isBefore(expiraEn)) {
+            return actual;
         }
-        try {
-            cache = obtenerYTraducir();
-            expiraEn = Instant.now().plus(DURACION_CACHE);
-            return cache;
-        } catch (Exception e) {
-            log.error("No se pudieron obtener las frases externas: {}", e.getMessage());
-            return POR_DEFECTO;
+        if (Instant.now().isAfter(proximoIntento)) {
+            cargarEnSegundoPlano();
         }
+        return actual != null ? actual : POR_DEFECTO;
+    }
+
+    private void cargarEnSegundoPlano() {
+        if (!cargando.compareAndSet(false, true)) {
+            return;
+        }
+        CompletableFuture.runAsync(() -> {
+            try {
+                List<FraseDTO> frases = obtenerYTraducir();
+                cache = frases;
+                expiraEn = Instant.now().plus(DURACION_CACHE);
+                log.info("Frases cargadas en caché: {}", frases.size());
+            } catch (Exception e) {
+                proximoIntento = Instant.now().plus(ESPERA_REINTENTO);
+                log.error("No se pudieron obtener las frases externas: {}", e.getMessage());
+            } finally {
+                cargando.set(false);
+            }
+        });
     }
 
     private List<FraseDTO> obtenerYTraducir() {
