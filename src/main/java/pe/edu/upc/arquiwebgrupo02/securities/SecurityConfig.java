@@ -2,6 +2,7 @@ package pe.edu.upc.arquiwebgrupo02.securities;
 
 
 import org.springframework.http.HttpMethod;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,6 +25,11 @@ import java.util.List;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+    // Orígenes permitidos por CORS, separados por coma.
+    // En local se usa http://localhost:4200; en Render se define la variable CORS_ORIGINS con la URL del front.
+    @Value("${CORS_ORIGINS:http://localhost:4200}")
+    private String corsOrigins;
+
     private final UserDetailsService userDetailsService;
 
     public SecurityConfig(UserDetailsService userDetailsService) {
@@ -60,7 +66,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:4200")
+                List.of(corsOrigins.split(","))
         );
 
         configuration.setAllowedMethods(
