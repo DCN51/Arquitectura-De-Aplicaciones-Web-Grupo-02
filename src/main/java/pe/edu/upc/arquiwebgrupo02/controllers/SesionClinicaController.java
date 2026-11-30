@@ -52,7 +52,7 @@ public class SesionClinicaController {
 
         return ResponseEntity
                 .created(location)
-                .body(modelMapper.map(creada, SesionClinicaDTO.class));
+                .body(toDTO(creada));
     }
 
     // HU05 y HU14 - Finalizar la sesion con el resultado de la IA
@@ -66,7 +66,7 @@ public class SesionClinicaController {
         datos.setRequiereDerivacion(dto.getRequiereDerivacion());
 
         SesionClinica finalizada = scS.finalizar(id, datos);
-        return ResponseEntity.ok(modelMapper.map(finalizada, SesionClinicaDTO.class));
+        return ResponseEntity.ok(toDTO(finalizada));
     }
 
     // Ver una sesion
@@ -79,7 +79,7 @@ public class SesionClinicaController {
                                 "No existe la sesión con el id: " + id
                         )
                 );
-        return ResponseEntity.ok(modelMapper.map(s, SesionClinicaDTO.class));
+        return ResponseEntity.ok(toDTO(s));
     }
 
     // Historial de sesiones del usuario
@@ -94,7 +94,7 @@ public class SesionClinicaController {
                 );
         List<SesionClinicaDTO> lista = scS.historialPorUsuario(usuarioId)
                 .stream()
-                .map(s -> modelMapper.map(s, SesionClinicaDTO.class))
+                .map(s -> toDTO(s))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -105,7 +105,7 @@ public class SesionClinicaController {
     public ResponseEntity<List<SesionClinicaDTO>> derivaciones() {
         List<SesionClinicaDTO> lista = scS.listarQueRequierenDerivacion()
                 .stream()
-                .map(s -> modelMapper.map(s, SesionClinicaDTO.class))
+                .map(s -> toDTO(s))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -116,5 +116,15 @@ public class SesionClinicaController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         scS.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private SesionClinicaDTO toDTO(SesionClinica s) {
+        SesionClinicaDTO dto = modelMapper.map(s, SesionClinicaDTO.class);
+        Users u = s.getUsuario();
+        if (u != null) {
+            String apellidos = u.getApellidos() != null ? " " + u.getApellidos() : "";
+            dto.setNombrePaciente(u.getNombres() + apellidos);
+        }
+        return dto;
     }
 }
