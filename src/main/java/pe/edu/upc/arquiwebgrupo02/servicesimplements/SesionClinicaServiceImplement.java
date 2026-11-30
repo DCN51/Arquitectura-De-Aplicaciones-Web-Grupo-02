@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.HtmlUtils;
+import pe.edu.upc.arquiwebgrupo02.entities.CatalogoPlan;
 import pe.edu.upc.arquiwebgrupo02.entities.SesionClinica;
 import pe.edu.upc.arquiwebgrupo02.entities.Users;
 import pe.edu.upc.arquiwebgrupo02.repositories.IDiagnosticoClinicoRepository;
@@ -13,6 +14,7 @@ import pe.edu.upc.arquiwebgrupo02.repositories.ISesionClinicaRepository;
 import pe.edu.upc.arquiwebgrupo02.repositories.IUsuarioRepository;
 import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.ICorreoService;
 import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.ISesionClinicaService;
+import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.ISuscripcionService;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -28,19 +30,30 @@ public class SesionClinicaServiceImplement implements ISesionClinicaService {
     private final IDiagnosticoClinicoRepository dcR;
     private final IUsuarioRepository uR;
     private final ICorreoService correoService;
+    private final ISuscripcionService sS;
 
     public SesionClinicaServiceImplement(ISesionClinicaRepository scR, IDiagnosticoClinicoRepository dcR,
-                                         IUsuarioRepository uR, ICorreoService correoService) {
+                                         IUsuarioRepository uR, ICorreoService correoService,
+                                         ISuscripcionService sS) {
         this.scR = scR;
         this.dcR = dcR;
         this.uR = uR;
         this.correoService = correoService;
+        this.sS = sS;
     }
 
     @Override
     public SesionClinica iniciar(SesionClinica s) {
         if (scR.buscarEnCursoPorUsuario(s.getUsuario().getId()) != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya tienes una sesión en curso");
+        }
+
+        // Plan del paciente: límite de sesiones al mes (-1 = ilimitadas)
+        CatalogoPlan plan = sS.planActivoDe(s.getUsuario().getId());
+        int limite = plan.getLimiteSesionesMes();
+        if (limite > 0 && scR.contarSesionesDelMes(s.getUsuario().getId()) >= limite) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Alcanzaste el límite de " + limite + " sesiones al mes de tu plan");
         }
 
         s.setSesionClinicaId(null);
@@ -74,14 +87,17 @@ public class SesionClinicaServiceImplement implements ISesionClinicaService {
         actual.setResumenIa(datos.getResumenIa());
         actual.setNivelUrgencia(urgencia);
 
-        boolean derivar = Boolean.TRUE.equals(datos.getRequiereDerivacion())
-                || urgencia.equals("alto") || urgencia.equals("critico");
+        // Plan del paciente: solo se deriva si el plan incluye derivación
+        CatalogoPlan plan = sS.planActivoDe(actual.getUsuario().getId());
+        boolean derivar = plan.isPermiteDerivacion()
+                && (Boolean.TRUE.equals(datos.getRequiereDerivacion())
+                || urgencia.equals("alto") || urgencia.equals("critico"));
         actual.setRequiereDerivacion(derivar);
 
         actual.setEstado("finalizada");
         SesionClinica guardada = scR.save(actual);
 
-        if (urgencia.equals("alto") || urgencia.equals("critico")) {
+        if (derivar) {
             notificarDerivacion(guardada);
         }
         return guardada;

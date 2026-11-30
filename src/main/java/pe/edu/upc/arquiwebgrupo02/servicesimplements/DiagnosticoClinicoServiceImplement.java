@@ -9,6 +9,7 @@ import pe.edu.upc.arquiwebgrupo02.entities.Users;
 import pe.edu.upc.arquiwebgrupo02.repositories.IDiagnosticoClinicoRepository;
 import pe.edu.upc.arquiwebgrupo02.repositories.ISesionClinicaRepository;
 import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.IDiagnosticoClinicoService;
+import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.ISuscripcionService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,16 +20,24 @@ import java.util.Optional;
 public class DiagnosticoClinicoServiceImplement implements IDiagnosticoClinicoService {
     private final IDiagnosticoClinicoRepository dcR;
     private final ISesionClinicaRepository scR;
+    private final ISuscripcionService sS;
 
-    public DiagnosticoClinicoServiceImplement(IDiagnosticoClinicoRepository dcR, ISesionClinicaRepository scR) {
+    public DiagnosticoClinicoServiceImplement(IDiagnosticoClinicoRepository dcR, ISesionClinicaRepository scR,
+                                              ISuscripcionService sS) {
         this.dcR = dcR;
         this.scR = scR;
+        this.sS = sS;
     }
 
     @Override
     public DiagnosticoClinico registrar(DiagnosticoClinico d) {
         SesionClinica sesion = scR.findById(d.getSesionClinica().getSesionClinicaId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sesión no encontrada"));
+
+        // Plan del paciente: el diagnóstico solo está en los planes que lo incluyen
+        if (!sS.planActivoDe(sesion.getUsuario().getId()).isIncluyeDiagnostico()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu plan no incluye diagnóstico");
+        }
 
         if (!"finalizada".equals(sesion.getEstado())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Solo se puede diagnosticar una sesión finalizada");

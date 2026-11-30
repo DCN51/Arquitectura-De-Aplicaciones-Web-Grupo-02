@@ -27,6 +27,7 @@ import pe.edu.upc.arquiwebgrupo02.exceptions.ResourceNotFoundException;
 import pe.edu.upc.arquiwebgrupo02.repositories.IDiagnosticoClinicoRepository;
 import pe.edu.upc.arquiwebgrupo02.repositories.IUsuarioRepository;
 import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.IRecommendedActivityService;
+import pe.edu.upc.arquiwebgrupo02.servicesinterfaces.ISuscripcionService;
 
 @RestController
 @RequestMapping("/api/activities")
@@ -37,14 +38,17 @@ public class ActivityController {
     private final IRecommendedActivityService recommendedActivityService;
     private final IUsuarioRepository userRepository;
     private final IDiagnosticoClinicoRepository diagnosticoClinicoRepository;
+    private final ISuscripcionService suscripcionService;
 
     public ActivityController(
             IRecommendedActivityService recommendedActivityService,
             IUsuarioRepository userRepository,
-            IDiagnosticoClinicoRepository diagnosticoClinicoRepository) {
+            IDiagnosticoClinicoRepository diagnosticoClinicoRepository,
+            ISuscripcionService suscripcionService) {
         this.recommendedActivityService = recommendedActivityService;
         this.userRepository = userRepository;
         this.diagnosticoClinicoRepository = diagnosticoClinicoRepository;
+        this.suscripcionService = suscripcionService;
     }
 
     @PostMapping
@@ -54,6 +58,10 @@ public class ActivityController {
         RecommendedActivity recommendedActivity = new RecommendedActivity();
         apply(request, recommendedActivity);
         validarDiagnosticoDelPsicologo(recommendedActivity.getDiagnosticoClinico(), authentication);
+        // Plan del paciente: solo se asignan actividades si su plan las incluye
+        if (!suscripcionService.planActivoDe(recommendedActivity.getUser().getId()).isIncluyeActividades()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El plan del paciente no incluye actividades");
+        }
         recommendedActivity.setStatus(PENDIENTE);
         recommendedActivity.setAssignedDate(request.getAssignedDate() == null ? LocalDate.now() : request.getAssignedDate());
         recommendedActivity.setCompletedDate(null);
